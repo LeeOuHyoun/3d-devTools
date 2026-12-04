@@ -7,6 +7,7 @@ ENOVIA(3DEXPERIENCE) 개발용 도구 배포 파일입니다. 파일명은 고�
 | 3D Inspector | 0.22.12 | [3d-inspector.zip](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-inspector.zip) | 위젯 화면에 로드된 소스를 검색하는 크롬 개발자도구 확장 |
 | 3D MQL Console | 0.0.100 | [3d-mql-console.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-console.vsix) | ENOVIA MQL 세션을 편집기 탭에서 사용하는 VS Code 확장 |
 | 3D MQL Graph | 0.0.143 | [3d-mql-graph.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-graph.vsix) | ENOVIA MQL로 객체와 관계를 그래프로 탐색하는 VS Code 확장 |
+| 3D MQL Navigator | 0.0.143 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph를 VS Code 없이 쓰는 Windows 데스크톱 앱 |
 
 ## 3D Inspector 설치
 
@@ -29,3 +30,12 @@ code --install-extension 3d-mql-graph.vsix
 ```
 
 업데이트할 때도 같은 방법으로 새 vsix를 설치합니다.
+
+## 3D MQL Navigator 설치
+
+둘 중 하나를 고릅니다. 설정은 두 방식이 같은 곳(`%LOCALAPPDATA%\com.rulensys.mql-navigator`)에 저장하므로 바꿔 써도 유지됩니다.
+
+- **설치 파일** `3d-mql-navigator-setup.exe`: 실행하면 시작 메뉴에 등록됩니다. 업데이트할 때는 지우지 않고 새 설치 파일을 그대로 실행합니다.
+- **실행 파일** `3d-mql-navigator.exe`: 설치 없이 바로 실행합니다. 업데이트할 때는 새 파일로 덮어씁니다.
+
+`mql`이 PATH에 있어야 합니다. 없으면 오른쪽 위 설정(톱니)의 환경 변수에 `PATH=...`를 넣습니다. 코드 서명이 없어 처음 실행할 때 Windows 경고가 뜨면 **추가 정보 → 실행**을 누릅니다.
