@@ -47,3 +47,15 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 ```
 
 또는 파일 우클릭 → **속성** → 아래쪽 **차단 해제**를 체크합니다. 회사 보안 정책에 따라 막힐 수 있으며, 그때는 VS Code 확장을 씁니다.
+
+## 3D MQL Navigator 배경 테마
+
+`themes` 폴더의 `.mqltheme` 파일은 Navigator 빈 화면 배경입니다. 설치 파일과 따로 받습니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| [space-milkyway.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-milkyway.mqltheme) | 은하수 |
+| [space-starchart.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-starchart.mqltheme) | 별자리 |
+| [space-startrails.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-startrails.mqltheme) | 별 궤적 |
+
+설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. 배경 테마 기능이 들어간 Navigator 0.0.192 부터 쓸 수 있습니다.
