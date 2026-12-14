@@ -7,7 +7,7 @@ ENOVIA(3DEXPERIENCE) 개발용 도구 배포 파일입니다. 파일명은 고�
 | 3D Inspector | 0.22.16 | [3d-inspector.zip](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-inspector.zip) | 위젯 화면에 로드된 소스를 검색하는 크롬 개발자도구 확장 |
 | 3D MQL Console | 0.0.119 | [3d-mql-console.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-console.vsix) | ENOVIA MQL 세션을 편집기 탭에서 사용하는 VS Code 확장 |
 | 3D MQL Graph | 0.0.166 | [3d-mql-graph.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-graph.vsix) | ENOVIA MQL로 객체와 관계를 그래프로 탐색하는 VS Code 확장 |
-| 3D MQL Navigator | 0.0.192 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
+| 3D MQL Navigator | 0.0.193 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
 
 ## 3D Inspector 설치
 
@@ -58,4 +58,4 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [space-starchart.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-starchart.mqltheme) | 별자리 |
 | [space-startrails.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-startrails.mqltheme) | 별 궤적 |
 
-설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있습니다.
+설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있고, 0.0.193 부터는 계절 효과와 함께 보입니다(테마는 뒤, 계절 효과는 앞). 이미 추가했다면 새 파일로 다시 **추가…** 하면 바뀝니다.
