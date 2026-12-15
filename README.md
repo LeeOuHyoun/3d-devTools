@@ -60,5 +60,12 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [draft-blueprint.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/draft-blueprint.mqltheme) | 제도 · 청사진 |
 | [sky-aurora.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/sky-aurora.mqltheme) | 하늘 · 오로라 |
 | [ink-mountains.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/ink-mountains.mqltheme) | 수묵 · 산수 |
+| [sky-hours.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/sky-hours.mqltheme) | 하늘 · 시간 (실제 시각에 맞춰 바뀜) |
+| [map-contour.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/map-contour.mqltheme) | 지도 · 등고선 |
+| [draft-circuit.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/draft-circuit.mqltheme) | 제도 · 회로 기판 |
+| [sea-deep.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/sea-deep.mqltheme) | 바다 · 심해 |
+| [pond-koi.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pond-koi.mqltheme) | 연못 · 잉어 |
+| [night-fireflies.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/night-fireflies.mqltheme) | 여름밤 · 반딧불이 (다크 전용) |
+| [night-city.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/night-city.mqltheme) | 도시 · 야경 (다크 전용) |
 
-설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있고, 0.0.193 부터는 계절 효과와 함께 보입니다(테마는 뒤, 계절 효과는 앞). 이미 추가했다면 새 파일로 다시 **추가…** 하면 바뀝니다. 0.0.194 부터 여러 파일을 한 번에 고를 수 있습니다. 우주 테마 3종은 다크 테마에서만 보입니다. 0.0.197 부터 테마가 Graph · Console 내용 뒤에 깔려 결과가 있어도 남습니다(이 동작은 새 테마 파일로 다시 추가해야 보입니다).
+설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있고, 0.0.193 부터는 계절 효과와 함께 보입니다(테마는 뒤, 계절 효과는 앞). 이미 추가했다면 새 파일로 다시 **추가…** 하면 바뀝니다. 0.0.194 부터 여러 파일을 한 번에 고를 수 있습니다. 우주 테마 3종과 반딧불이 · 야경은 다크 테마에서만 보입니다. 0.0.197 부터 테마가 Graph · Console 내용 뒤에 깔려 결과가 있어도 남습니다(이 동작은 새 테마 파일로 다시 추가해야 보입니다).
