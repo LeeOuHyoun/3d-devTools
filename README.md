@@ -67,6 +67,10 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [pond-koi.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pond-koi.mqltheme) | 연못 · 잉어 |
 | [night-fireflies.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/night-fireflies.mqltheme) | 여름밤 · 반딧불이 (다크 전용) |
 | [night-city.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/night-city.mqltheme) | 도시 · 야경 (다크 전용) |
+| [castle-sakura.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/castle-sakura.mqltheme) | 봄 · 성과 벚꽃 |
+| [sakura-canal.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/sakura-canal.mqltheme) | 봄 · 벚꽃 수로 |
+| [seaside-train.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/seaside-train.mqltheme) | 여름 · 바닷가 전철 |
+| [wagasa-light.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/wagasa-light.mqltheme) | 축제 · 빛 우산 |
 
 미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
 
