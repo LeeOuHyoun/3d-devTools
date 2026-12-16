@@ -322,7 +322,7 @@ body.bare #view { position: fixed; inset: 0; width: auto; aspect-ratio: auto; bo
         return button;
       }),
     );
-    count.textContent = themes.length ? `테마 ${themes.length}개${folder ? ` · ${folder.name} 폴더` : ''}` : '테마 폴더를 고르거나 .mqltheme · .js 파일을 끌어다 놓으세요';
+    count.textContent = themes.length ? `테마 ${themes.length}개${folder ? ` · ${folder.name} 폴더` : ''}` : '테마 파일이 있는 폴더(보통 이 html 이 있는 폴더)를 고르거나 .mqltheme · .js 파일을 끌어다 놓으세요';
     note.hidden = !theme || pick.look !== 'light' || !darkOnly(theme);
     guide.textContent = !theme ? '' : theme.draft ? '원문 .js — .mqltheme 로 저장한 파일을 Navigator 설정(톱니) → 배경 → 추가… 에서 고릅니다' : `Navigator 설정(톱니) → 배경 → 추가… 에서 고를 파일: ${theme.file}`;
     copy.hidden = !theme || !!theme.draft;
