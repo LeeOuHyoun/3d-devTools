@@ -57,6 +57,7 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [space-milkyway.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-milkyway.mqltheme) | 은하수 (다크 전용) |
 | [space-starchart.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-starchart.mqltheme) | 별자리 (다크 전용) |
 | [space-startrails.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/space-startrails.mqltheme) | 별 궤적 (다크 전용) |
+| [bom-nebula.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/bom-nebula.mqltheme) | 우주 · BOM 성운 (BOM 나무가 별자리처럼 돎, 마우스를 멈추면 최상위까지 경로가 빛남) |
 | [draft-blueprint.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/draft-blueprint.mqltheme) | 제도 · 청사진 |
 | [sky-aurora.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/sky-aurora.mqltheme) | 하늘 · 오로라 |
 | [ink-mountains.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/ink-mountains.mqltheme) | 수묵 · 산수 |
