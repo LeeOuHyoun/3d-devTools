@@ -80,6 +80,9 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [garden-sand.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/garden-sand.mqltheme) | 정원 · 모래 무늬 (라이트에 잘 어울림, 마우스가 지나간 자리에 갈퀴 자국) |
 | [draft-pencil.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/draft-pencil.mqltheme) | 제도 · 연필 스케치 (라이트에 잘 어울림, 기계 부품이 연필로 그려졌다 지워짐) |
 | [paper-cranes.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/paper-cranes.mqltheme) | 종이 · 종이학 (라이트에 잘 어울림, 줄에 꿴 종이학과 나는 종이학) |
+| [pixel-canal.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-canal.mqltheme) | 도트 · 벚꽃 수로 (밤 가로등 빛 번짐과 물 반사, 떨어지는 꽃잎) |
+| [pixel-workshop.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-workshop.mqltheme) | 도트 · 공방 (비스듬히 본 작은 공방에서 부품이 조립품이 되어 상자로) |
+| [pixel-horizon.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-horizon.mqltheme) | 도트 · 지평선 (원근 도트 들판 위를 천천히 나는 장면) |
 
 미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
 
