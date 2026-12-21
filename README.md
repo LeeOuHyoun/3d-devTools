@@ -75,6 +75,11 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [wagasa-light.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/wagasa-light.mqltheme) | 축제 · 빛 우산 |
 | [cat-shop.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/cat-shop.mqltheme) | 고양이 가게 |
 | [memory-wall.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/memory-wall.mqltheme) | 추억 벽 |
+| [paper-bamboo.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/paper-bamboo.mqltheme) | 창호 · 대나무 그림자 (라이트에 잘 어울림, 바람에 댓잎 그림자가 흔들림) |
+| [pond-rain.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pond-rain.mqltheme) | 연못 · 연잎과 비 (라이트에 잘 어울림, 빗방울 물결과 연잎 위 물방울) |
+| [garden-sand.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/garden-sand.mqltheme) | 정원 · 모래 무늬 (라이트에 잘 어울림, 마우스가 지나간 자리에 갈퀴 자국) |
+| [draft-pencil.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/draft-pencil.mqltheme) | 제도 · 연필 스케치 (라이트에 잘 어울림, 기계 부품이 연필로 그려졌다 지워짐) |
+| [paper-cranes.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/paper-cranes.mqltheme) | 종이 · 종이학 (라이트에 잘 어울림, 줄에 꿴 종이학과 나는 종이학) |
 
 미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
 
