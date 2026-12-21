@@ -7,7 +7,7 @@ ENOVIA(3DEXPERIENCE) 개발용 도구 배포 파일입니다. 파일명은 고�
 | 3D Inspector | 0.22.16 | [3d-inspector.zip](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-inspector.zip) | 위젯 화면에 로드된 소스를 검색하는 크롬 개발자도구 확장 |
 | 3D MQL Console | 0.0.143 | [3d-mql-console.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-console.vsix) | ENOVIA MQL 세션을 편집기 탭에서 사용하는 VS Code 확장 |
 | 3D MQL Graph | 0.0.206 | [3d-mql-graph.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-graph.vsix) | ENOVIA MQL로 객체와 관계를 그래프로 탐색하는 VS Code 확장 |
-| 3D MQL Navigator | 0.0.246 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
+| 3D MQL Navigator | 0.0.247 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
 
 ## 3D Inspector 설치
 
@@ -80,4 +80,4 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 
 직접 만들기: preview.html 의 **테마 만들기** 에서 AI 에게 줄 프롬프트를 복사해 원하는 모습을 적어 보내고, 받은 코드를 `영문-이름.js` 로 저장해 미리 보기 화면에 끌어다 놓으면 바로 보입니다(폴더에서는 `.mqltheme` 만 읽습니다). **성능 검사** 로 CPU 기준을 확인한 뒤 **.mqltheme 로 저장** 한 파일을 추가하면 됩니다.
 
-설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있고, 0.0.193 부터는 계절 효과와 함께 보입니다(테마는 뒤, 계절 효과는 앞). 이미 추가했다면 새 파일로 다시 **추가…** 하면 바뀝니다. 0.0.194 부터 여러 파일을 한 번에 고를 수 있습니다. 우주 테마 3종과 반딧불이 · 야경은 다크 테마에서만 보입니다. 0.0.197 부터 테마가 Graph · Console 내용 뒤에 깔려 결과가 있어도 남습니다(이 동작은 새 테마 파일로 다시 추가해야 보입니다).
+설정(톱니) → **배경** → **추가…** 로 파일을 고릅니다. Navigator 0.0.192 부터 쓸 수 있고, 0.0.193 부터는 계절 효과와 함께 보입니다(테마는 뒤, 계절 효과는 앞). 이미 추가했다면 새 파일로 다시 **추가…** 하면 바뀝니다. 0.0.194 부터 여러 파일을 한 번에 고를 수 있습니다. 우주 테마 3종과 반딧불이 · 야경은 다크 테마에서만 보입니다. 0.0.247 부터 다크 전용 테마는 설정 목록 이름 뒤에 "(다크 전용)" 이 붙습니다(이 표시는 위 다섯 테마를 새 파일로 다시 추가해야 보입니다). 0.0.197 부터 테마가 Graph · Console 내용 뒤에 깔려 결과가 있어도 남습니다(이 동작은 새 테마 파일로 다시 추가해야 보입니다).
