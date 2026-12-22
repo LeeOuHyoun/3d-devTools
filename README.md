@@ -7,7 +7,7 @@ ENOVIA(3DEXPERIENCE) 개발용 도구 배포 파일입니다. 파일명은 고�
 | 3D Inspector | 0.22.16 | [3d-inspector.zip](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-inspector.zip) | 위젯 화면에 로드된 소스를 검색하는 크롬 개발자도구 확장 |
 | 3D MQL Console | 0.0.155 | [3d-mql-console.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-console.vsix) | ENOVIA MQL 세션을 편집기 탭에서 사용하는 VS Code 확장 |
 | 3D MQL Graph | 0.0.235 | [3d-mql-graph.vsix](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-graph.vsix) | ENOVIA MQL로 객체와 관계를 그래프로 탐색하는 VS Code 확장 |
-| 3D MQL Navigator | 0.0.276 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
+| 3D MQL Navigator | 0.0.277 | [설치 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator-setup.exe) · [실행 파일](https://github.com/LeeOuHyoun/3d-devTools/raw/main/3d-mql-navigator.exe) | 3D MQL Graph·Console을 VS Code 없이 쓰는 Windows 데스크톱 앱 |
 
 ## 3D Inspector 설치
 
@@ -87,7 +87,7 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [clock-movement.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/clock-movement.mqltheme) | 시계 · 무브먼트 (맞물려 도는 톱니바퀴와 실제 시각, 마우스를 따라 금속에 빛이 비침) |
 | [gallery-mobile.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/gallery-mobile.mqltheme) | 갤러리 · 모빌 (균형 잡힌 모빌이 벽에 그림자를 드리우며 흔들리고, 마우스가 바람이 됨) |
 
-미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
+미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기, 맨 위 **테마 없음** 은 테마를 끈 모습). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
 
 직접 만들기: preview.html 의 **테마 만들기** 에서 AI 에게 줄 프롬프트를 복사해 원하는 모습을 적어 보내고, 받은 코드를 `영문-이름.js` 로 저장해 미리 보기 화면에 끌어다 놓으면 바로 보입니다(폴더에서는 `.mqltheme` 만 읽습니다). **성능 검사** 로 CPU 기준을 확인한 뒤 **.mqltheme 로 저장** 한 파일을 추가하면 됩니다.
 
