@@ -83,6 +83,7 @@ Unblock-File "C:\경로\3d-mql-navigator.exe"
 | [pixel-canal.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-canal.mqltheme) | 도트 · 벚꽃 수로 (밤 가로등 빛 번짐과 물 반사, 떨어지는 꽃잎) |
 | [pixel-workshop.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-workshop.mqltheme) | 도트 · 공방 (비스듬히 본 작은 공방에서 부품이 조립품이 되어 상자로) |
 | [pixel-horizon.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/pixel-horizon.mqltheme) | 도트 · 지평선 (원근 도트 들판 위를 천천히 나는 장면) |
+| [opus-score.mqltheme](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/opus-score.mqltheme) | 음악 · 작품번호 5.6 (비단처럼 흐르는 오선 위로 음표가 지나가고, 마우스가 줄을 스치면 현처럼 떨림) |
 
 미리 보기: [preview.html](https://github.com/LeeOuHyoun/3d-devTools/raw/main/themes/preview.html) 을 테마 파일과 같은 폴더에 받아 Edge 로 열고 **폴더 고르기** 로 그 폴더를 고르면, 테마 목록과 Graph · Console 화면 위 실제 모습을 볼 수 있습니다(다크 · 라이트, 다크 전용 표시, 계절 효과 봄 · 10월 · 11월 · 12월과 겹쳐 보기). 고른 폴더는 다음에 열 때 기억하고, 폴더에 파일을 더 받아 넣으면 목록에 바로 나타납니다.
 
