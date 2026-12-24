@@ -2,6 +2,12 @@
 
 3d-mql-console, 3d-mql-graph 의 코드 검토에서 실제 MQL 환경에서 확인해야 결정할 수 있는 항목만 모았습니다.
 
+## 한 번에 돌리는 확인 파일 (Navigator 0.0.289)
+
+[tools_check.mql](https://github.com/LeeOuHyoun/3d-devTools/raw/main/mql-server-check/tools_check.mql) 은 읽는 문장만 보내며 데이터를 바꾸지 않습니다. 도구를 쓸 때와 같은 계정으로 접속한 MQL 창에서 `run '<파일 경로>';` 로 돌리고, 마지막에 나오는 `TOOLS …` 한 줄을 전달합니다. 그 줄에는 번호와 글자만 있고 이름은 없습니다. 보통 1분 안에 끝납니다.
+
+`set POLICY {}` 줄에는 filter 에서 program 을 부르는 policy 이름을 넣으면 그 policy 도 봅니다.
+
 ## 공통 (확인 결과를 두 확장에 같이 적용)
 
 | 확인할 것 | 결정할 것 |

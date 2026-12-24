@@ -1,0 +1,1114 @@
+################################################################################################
+# Name       : tools_check
+# 만드는 것  : 없음. 읽는 문장(print, list, temp query, query connection, expand, 개수 세기, help)만 보낸다.
+#              파일도 쓰지 않는다. 그 밖의 문장은 파일 안의 Ask 가 서버로 보내지 않고 막는다.
+# 설명       : 3D MQL Console, Graph, Navigator 가 쓰는 문장이 이 서버에서 생각한 모양으로 답하는지 본다.
+#              도구를 쓸 때와 같은 계정(보통 creator)으로 접속한 MQL 창에서 run '<이 파일의 경로>'; 로 돌린다.
+#              보통 1분 안에 끝난다. SECONDS 초가 지나면 돌던 문장만 마치고 남은 번호는 late 에 적는다.
+#              67번은 세션의 첫 list attribute 라 혼자 30초를 넘을 수 있어 맨 뒤에 돈다.
+#              REL 에 연결이 있는 BOM 관계 이름을 넣으면 그 관계로 본다. 비워 두면 스스로 찾는다.
+#              POLICY 에는 filter 에서 program 을 부르는 policy 이름을 적는다. 없는 이름은 건너뛴다.
+#              DETAIL 을 1 로 바꾸면 같지 않은 번호마다 받은 글을 보여 준다. 그 글에는 이름이 나온다.
+# 결과       : 마지막에 한 줄만 나온다. 그 줄에는 번호와 글자만 있고 이름은 없다.
+#                TOOLS 74  same 68  diff 8b 24x  none 25 37-39  41s
+#              안 나온 번호는 같음, b c d e 는 다른 결과, x 는 오류, ? 는 표에 없는 결과,
+#              none 은 이 서버에 볼 자료가 없음, late 는 시간이 지나 보지 않음(37-39 는 37 38 39)
+#              code 는 74번이 오류일 때 그 오류의 번호
+################################################################################################
+tcl;
+eval {
+set DETAIL 0
+set SECONDS 60
+set REL {}
+set POLICY {}
+
+proc Ask {args} {
+    global seen
+    set head [string tolower [join [lrange $args 0 1]]]
+    set safe [regexp {^(print|list) } $head]
+    if {[lsearch -exact {{temp query} {query connection} {expand bus} {help all}} $head] >= 0} { set safe 1 }
+    if {[string equal [lrange $args 0 5] {eval expr {count TRUE} on temp query}]} { set safe 1 }
+    foreach w $args { if {[lsearch -exact {into onto output querytrigger} [string tolower $w]] >= 0 || [regexp -nocase {program\[} $w]} { set safe 0 } }
+    if {!$safe} { error "BLOCKED $head" }
+    set bad [catch {eval [linsert $args 0 mql]} text]
+    set text [string trimright [string map [list "\r\n" "\n"] $text] "\n"]
+    append seen "[string range $text 0 299]\n"
+    if {$bad || [regexp {^\s*(Error|System Error|MQL Error):} $text]} { error "ERR $text" }
+    return $text
+}
+
+proc Lines {text} {
+    set out {}
+    foreach line [split $text "\n"] { if {![string equal [string trim $line] ""]} { lappend out $line } }
+    return $out
+}
+
+proc Rows {text} {
+    set out {}
+    foreach line [Lines $text] { lappend out [split [string map [list {|~|} "\001"] [string trim $line]] "\001"] }
+    return $out
+}
+
+proc Values {text key} {
+    set out {}
+    foreach line [Lines $text] {
+        set line [string trim $line]
+        if {[string first "$key =" $line] == 0} { lappend out [string trim [string range $line [expr {[string length $key] + 2}] end]] }
+    }
+    return $out
+}
+
+proc Has {text pattern} {
+    foreach line [Lines $text] { if {[regexp -- $pattern $line]} { return 1 } }
+    return 0
+}
+
+proc IsId {text} { return [regexp {^[0-9]+([.][0-9]+){3}$} $text] }
+
+proc IsPlain {text} { return [regexp {^[^][*?,;#"'\\]+$} $text] }
+
+proc Need {args} {
+    foreach value $args { if {[string equal $value ""]} { error NONE } }
+}
+
+proc Prepare {no body} {
+    global setup seen DETAIL SECONDS START
+    if {[clock seconds] - $START >= $SECONDS} { return }
+    set seen ""
+    if {![catch {uplevel #0 $body} text]} { return }
+    append setup " S$no"
+    if {$DETAIL} { puts "S$no | $text" }
+}
+
+proc Test {no body} {
+    global total same diff none late seen now DETAIL SECONDS START
+    set now $no
+    incr total
+    if {[clock seconds] - $START >= $SECONDS} { append late " $no"; return }
+    set seen ""
+    foreach v {n x} { uplevel #0 [list set $v ""] }
+    if {[catch {uplevel #0 $body} letter]} {
+        set text $letter
+        set letter ?
+        if {[string equal $text NONE]} { append none " $no"; return }
+        if {[string first "ERR " $text] == 0} { set letter x } else { append seen $text }
+    }
+    if {[string equal $letter a]} { incr same; return }
+    append diff " $no$letter"
+    if {$DETAIL} { puts "$no$letter | $seen" }
+}
+
+proc Count {type name revision where} {
+    set n [string trim [Ask eval expr {count TRUE} on temp query bus $type $name $revision where $where]]
+    if {![regexp {^[0-9]+$} $n]} { error "not a number" }
+    return $n
+}
+
+proc Owned {kind name} {
+    set row [lindex [Rows [Ask print $kind $name select attribute.name attribute.owner dump |~|]] 0]
+    set half [expr {[llength $row] / 2}]
+    set out {}
+    for {set i 0} {$i < $half} {incr i} { lappend out [list [string trim [lindex $row $i]] [string trim [lindex $row [expr {$half + $i}]]]] }
+    return $out
+}
+
+proc Relationship {text} {
+    set side ""; set indent 0; set heads 0; set most 0; set count 0; set types {}; set attributes {}
+    foreach line [Lines $text] {
+        regexp {^(\s*)(\S+)\s*(.*)$} $line - pad key rest
+        set depth [string length $pad]
+        if {[lsearch -exact {from to} $key] >= 0 && [string equal $rest ""]} {
+            set side $key; set indent $depth; set count 0; incr heads
+            continue
+        }
+        if {$depth <= $indent} { set side "" }
+        if {[string equal $side ""]} {
+            if {[string equal $key attribute]} { lappend attributes $rest }
+        } elseif {[string equal $key type]} {
+            incr count
+            if {$count > $most} { set most $count }
+            lappend types [list $side $rest]
+        }
+    }
+    return [list $heads $most $types $attributes]
+}
+
+proc Strange {text head words} {
+    global seen
+    set lines [Lines $text]
+    if {![regexp -nocase $head [lindex $lines 0]]} { return head }
+    set out {}
+    foreach line [lrange $lines 1 end] {
+        if {![regexp {^\s+(\S+)\s*(\S*)} $line - word next]} { continue }
+        set word [string tolower $word]
+        if {[string equal $word not] || [string equal $word !]} { set word [string tolower $next] }
+        regsub {^(not|!)} $word "" bare
+        if {[lsearch -exact $words $word] < 0 && [lsearch -exact $words $bare] < 0 && [lsearch -exact $out $word] < 0} { lappend out $word }
+    }
+    if {[llength $out]} { append seen "\nunknown: $out" }
+    return $out
+}
+
+proc Tree {text} {
+    set out {}; set row {}
+    foreach line [Lines $text] {
+        if {[regexp {^(\s*)([0-9]+)\s+\S.*\s(to|from)\s+\S} $line - pad level]} {
+            if {[llength $row]} { lappend out $row }
+            set row [list level $level indent [string length $pad]]
+            continue
+        }
+        set at [string first " =" $line]
+        if {[llength $row] && $at > 0 && [regexp {^(\s{4,})\S} $line - pad]} {
+            lappend row [string trim [string range $line 0 $at]] [string trim [string range $line [expr {$at + 2}] end]] inner [string length $pad]
+        }
+    }
+    if {[llength $row]} { lappend out $row }
+    return $out
+}
+
+proc Get {row key} {
+    foreach {name value} $row { if {[string equal $name $key]} { return $value } }
+    return ""
+}
+
+proc Bom {extra} {
+    global CF CG BA
+    set cmd [list Ask expand bus $CF from relationship $CG recurse to all limit 201 select bus type name revision current]
+    eval [list lappend cmd] $extra
+    lappend cmd "from\[$CG\]" select rel id from.id to.id
+    if {![string equal $BA ""]} { lappend cmd "attribute\[$BA\]" }
+    return [Tree [eval $cmd]]
+}
+
+proc Pick {words fields test} {
+    global SHELF
+    foreach pattern {AEF* APP* type_*} {
+        if {![info exists SHELF($words,$fields,$pattern)]} { set SHELF($words,$fields,$pattern) [eval [concat Ask $words [list $pattern] select name $fields]] }
+        set name ""; set found {}
+        foreach line [Lines $SHELF($words,$fields,$pattern)] {
+            if {[regexp {^\s+name = (.*\S)} $line - next]} {
+                if {[llength $found]} { return $found }
+                set name $next
+            } elseif {[IsPlain $name] && [regexp $test [string trimright $line] - x]} {
+                set found [list $name $x]
+            }
+        }
+        if {[llength $found]} { return $found }
+    }
+    return {}
+}
+
+proc Hits {words where x tail} {
+    return [llength [Lines [eval [concat Ask $words [list where [string map [list @ $x] $where]] $tail]]]]
+}
+
+proc Usage {words where x tail} {
+    if {![Hits $words $where $x $tail]} { return b }
+    if {[Hits $words $where [string range $x 0 [expr {[string length $x] - 2}]] $tail] || [Hits $words $where ${x}Zq $tail]} { return c }
+    return a
+}
+
+proc Readable {words fields} {
+    set out ""
+    foreach field $fields {
+        set s [Pick $words $field { = .*?([A-Za-z]{5,})}]
+        if {![llength $s]} { append out -; continue }
+        append out [expr {[Hits [concat $words [list [lindex $s 0]]] "$field matchlist '*@*' '|'" [lindex $s 1] {select name dump |}] ? "y" : "n"}]
+    }
+    return $out
+}
+
+proc Fires {text} {
+    set out {}
+    foreach line [Lines $text] {
+        if {[regexp -nocase {inherited} $line]} { continue }
+        if {[regexp {(Action|Check|Override):([A-Za-z0-9_]+)\(} $line - kind x] && [lsearch -exact $out $x] < 0} { lappend out $x }
+    }
+    return $out
+}
+
+proc Programs {text isSignature} {
+    set out {}
+    foreach line [Lines $text] {
+        if {[regexp { ruleuser } $line] || [regexp {^\s*filter\s} $line] != $isSignature} { continue }
+        if {[regexp {program\[([A-Za-z0-9_]+) } $line - x] && [lsearch -exact $out $x] < 0} { lappend out $x }
+    }
+    return $out
+}
+
+proc Filter {words texts isSignature where} {
+    upvar #0 $texts from
+    set tried 0; set letter ""
+    foreach {name text} $from {
+        foreach x [Programs $text $isSignature] {
+            if {[incr tried] > 6} { break }
+            set letter [Usage [concat $words [list $name]] $where $x {select name dump |}]
+            if {![string equal $letter b]} { return $letter }
+        }
+    }
+    Need $letter
+    return $letter
+}
+
+proc Fire {words texts field label} {
+    upvar #0 $texts from
+    set tried 0; set letter ""
+    foreach {name text} $from {
+        foreach x [Fires $text] {
+            if {[incr tried] > 6} { break }
+            set letter [Trigger [concat $words [list $name]] $field $label $x]
+            if {![string equal $letter c]} { return $letter }
+        }
+    }
+    Need $letter
+    return $letter
+}
+
+proc Short {numbers} {
+    set out ""; set first ""; set last ""
+    foreach n [concat [lsort -integer $numbers] end] {
+        if {![string equal $last ""] && ![string equal $n end] && $n == $last + 1} { set last $n; continue }
+        if {![string equal $last ""]} {
+            append out " $first"
+            if {$last > $first + 1} { append out "-$last" } elseif {$last > $first} { append out " $last" }
+        }
+        set first $n; set last $n
+    }
+    return $out
+}
+
+proc Trigger {words field label x} {
+    set text [eval [concat Ask $words [list where "$field ~= '*:${x}(*'" select $field]]]
+    if {[string first ":${x}(" $text] < 0} { return c }
+    if {[Hits $words "$field ~= '*:@(*'" ${x}Zq [list select $field]]} { return d }
+    return [expr {[Has $text "^\\s+$label = .*:${x}\\("] ? "a" : "b"}]
+}
+
+set CALL {matchlist '*=@:*|*,@:*' '|'}
+set CELL {matchlist '@|@:*|*=@:*|*,@:*' '|'}
+set BUTTON "(href $CALL) || (setting.value $CELL)"
+set BUTTONS {select name href {setting[Access Program].value} {setting[Access Function].value} {setting[Range Program].value} dump |}
+set NAME {select name dump |}
+set WORD { = ([A-Za-z][A-Za-z0-9_]{4,})$}
+set CELLS(command) $BUTTON
+set CELLS(menu) $BUTTON
+set CELLS(table) "(column.href $CALL) || (column.range $CALL) || (column.setting.value $CELL)"
+set CELLS(form) "(field.href $CALL) || (field.range $CALL) || (field.setting.value $CELL)"
+set NOTES {{Filter} {From Agent} {Static To List} {Static Cc List} {Static Bcc List} {Dynamic To List} {Dynamic Cc List} {Dynamic Bcc List} {Subject Text} {Body Text} {Body HTML} {Attachments} {URL Suffix}}
+
+set START [clock seconds]
+set total 0; set same 0; set diff ""; set none ""; set late ""; set setup ""; set code ""; set now 0; set seen ""
+set TT {eService Trigger Program Parameters}
+set TA {eService Program Name}
+foreach v {TI TN TM TP CG CR CI CF CT CK FN FV FB FT TY UP QR QA QI LI LN BA OT OA OF ST SA RR RA IF IA FROM} { set $v "" }
+foreach v {CONNS CHAIN NAMES IDS POLS TYPS RULES ATTRS} { set $v {} }
+catch {unset below}
+catch {unset RELS}
+catch {unset up}
+catch {unset POL}
+catch {unset TYP}
+catch {unset SHELF}
+
+if {[catch {Ask print transaction} text]} { append setup " S0" }
+if {[regexp -nocase {(^|\s)(active|aborting)} $text]} {
+    puts "TOOLS STOP: a transaction is open"
+} else {
+
+Prepare 1 {
+    foreach r [Rows [Ask temp query bus $TT * * limit 50 select id "attribute\[$TA\]" dump |~|]] {
+        foreach {t n v id p} [lrange $r 0 4] {}
+        if {![regexp {^[A-Za-z0-9_]+$} $n] || ![IsPlain $p] || [string equal $n $TN]} { continue }
+        set TM $TN; set TN $n; set TP $p; set TI $id
+    }
+}
+
+Prepare 2 {
+    foreach g [list $REL VPMInstance EBOM *] {
+        if {[string equal $g ""]} { continue }
+        if {[catch {Ask query connection type $g limit 300 select id from.id to.id from.type to.type dump |~|} text]} {
+            if {[string equal $g *]} { error $text }
+            continue
+        }
+        foreach r [Rows $text] {
+            foreach {rel id from to ft tt} [lrange $r 0 5] {}
+            if {[llength $r] != 6 || ![IsId $from] || ![IsId $to]} { continue }
+            set group $g
+            if {[string equal $g *]} { set group $rel }
+            lappend CONNS [list $group $rel $id $from $to $ft $tt]
+            set below($group,$from) 1
+        }
+    }
+    foreach c $CONNS { if {[info exists below([lindex $c 0],[lindex $c 4])]} { set CK $c; break } }
+    catch {unset tried}
+    foreach c $CONNS {
+        if {![string equal $CK ""]} { break }
+        foreach {group rel id from to} [lrange $c 0 4] {}
+        if {![info exists tried($group)]} { set tried($group) 0 }
+        if {[incr tried($group)] > 5 || [array size tried] > 10} { continue }
+        if {![catch {Ask print bus $to select "from\[$group\]" dump} text] && [regexp -nocase {^true} $text]} { set CK $c }
+    }
+    set FROM $CK
+    if {[string equal $FROM ""]} { set FROM [lindex $CONNS 0] }
+    foreach {CG CR CI CF CT FT TY} $FROM {}
+}
+
+Prepare 3 {
+    if {![string equal $CF ""]} {
+        foreach {t n v FB} [lindex [Rows [Ask print bus $CF select type name revision vault dump |~|]] 0] {}
+        if {[IsPlain $n]} { set FN $n; set FV * }
+        if {[IsPlain $v]} { set FV $v }
+        set t $FT
+        while {![string equal $t ""] && [lsearch -exact $CHAIN $t] < 0 && [llength $CHAIN] < 20} {
+            lappend CHAIN $t
+            set t [string trim [Ask print type $t select derived dump]]
+        }
+        set UP [lindex $CHAIN 1]
+        if {[string equal $UP ""]} { set UP $FT }
+    }
+}
+
+Prepare 4 {
+    set NAMES [Lines [Ask list relationship]]
+    set list {}
+    foreach c $CONNS { lappend list [lindex $c 0] [lindex $c 1] }
+    set names {{Object Route}}
+    foreach n $list { if {[llength $names] < 12 && [lsearch -exact $names $n] < 0} { lappend names $n } }
+    foreach n [lrange $NAMES 0 39] { set n [string trim $n]; if {[lsearch -exact $names $n] < 0} { lappend names $n } }
+    foreach n $names { if {![catch {Ask print relationship $n} text]} { set RELS($n) $text } }
+}
+
+Prepare 5 {
+    set done {}
+    foreach c $CONNS {
+        foreach {group rel id} [lrange $c 0 2] {}
+        if {![string equal $QA ""] || [llength $done] >= 8} { break }
+        if {[lsearch -exact $done $rel] >= 0} { continue }
+        lappend done $rel
+        foreach line [Lines [Ask print connection $id select attribute.value]] {
+            if {[regexp {^\s+attribute\[(.+)\][.]value = (.*\S)} $line - name value] && [IsPlain $name]} { set QR $rel; set QA $name; set QI $id; break }
+        }
+    }
+}
+
+Prepare 6 {
+    foreach c $CONNS { foreach {id type} [list [lindex $c 3] [lindex $c 5] [lindex $c 4] [lindex $c 6]] {
+        if {[llength $IDS] < 20 && [lsearch -exact $IDS $id] < 0} { lappend IDS $id }
+        if {[lsearch -exact $LN $type] < 0 && [llength $LN] < 6} { lappend LN $type }
+    } }
+    foreach type [concat $LN {Document Part}] {
+        if {[catch {Ask temp query bus $type * * limit 100 select id revisions dump |~|} text]} { continue }
+        foreach r [Rows $text] { if {[llength $r] > 5 && [IsId [lindex $r 3]]} { set LI [lindex $r 3]; break } }
+        if {![string equal $LI ""]} { break }
+    }
+}
+
+Prepare 7 {
+    foreach type [list $FT $TY Document Part VPMReference {Change Action}] {
+        if {[string equal $type ""] || [catch {Owned type $type} list] || [catch {Values [Ask print type $type select immediateattribute] immediateattribute} direct]} { continue }
+        foreach a $list {
+            foreach {name owner} $a {}
+            if {![IsPlain $name]} { continue }
+            if {[string equal $OT ""] && ![string equal $owner ""]} { set OT $type; set OA $name; set OF $owner.$name }
+            if {[string equal $ST ""] && [string equal $owner ""] && [lsearch -exact $direct $name] < 0} { set ST $type; set SA $name }
+        }
+    }
+    foreach n [array names RELS] {
+        if {![llength [lindex [Relationship $RELS($n)] 3]] || [catch {Owned relationship $n} list]} { continue }
+        foreach a $list {
+            foreach {name owner} $a {}
+            if {![string equal $owner ""] || ![IsPlain $name]} { continue }
+            if {[string equal $RR ""]} { set RR $n; set RA $name }
+            if {[string equal $n $CG]} { set BA $name }
+        }
+        if {![string equal $RR ""] && ([string equal $CG ""] || ![string equal $BA ""])} { break }
+    }
+    foreach n [lrange [Lines [Ask list interface]] 0 59] {
+        set n [string trim $n]
+        if {[catch {Owned interface $n} list]} { continue }
+        foreach a $list { if {[string equal [lindex $a 1] ""] && [IsPlain [lindex $a 0]]} { set IF $n; set IA [lindex $a 0]; break } }
+        if {![string equal $IF ""]} { break }
+    }
+}
+
+Prepare 8 {
+    set names $POLICY
+    foreach id [concat $CF $CT $TI] { foreach p [Lines [Ask print bus $id select policy dump]] { lappend names [string trim $p] } }
+    set names [concat $names {Route {Inbox Task} {Document Release}}]
+    foreach p [lrange [Lines [Ask list policy]] 0 39] { lappend names [string trim $p] }
+    foreach n $names { if {![info exists POL($n)] && ![catch {Ask print policy $n} text]} { set POL($n) $text; lappend POLS $n $text } }
+    foreach n [list Route {Inbox Task} Document $FT $TY] { if {![string equal $n ""] && ![info exists TYP($n)] && ![catch {Ask print type $n} text]} { set TYP($n) $text; lappend TYPS $n $text } }
+}
+
+Test 1 {
+    Need $TN
+    set n [Ask eval expr {count TRUE} on temp query bus $TT $TN *]
+    set rows [Rows [Ask temp query bus $TT $TN * limit 100 select id current dump |~|]]
+    set number [regexp {^[0-9]+$} $n]
+    expr {$number && $n == [llength $rows] && [llength [lindex $rows 0]] == 5 ? "a" : $number ? "b" : "c"}
+}
+
+Test 2 {
+    Need $TN
+    expr {[llength [Lines [Ask temp query bus $TT $TN * limit 0 orderby id select name id description]]] ? "a" : "b"}
+}
+
+Test 3 {
+    Need $TN
+    set part [string range $TN 1 end-1]
+    set swap [string tolower $part]
+    if {[string equal $swap $part]} { set swap [string toupper $part] }
+    set hit 0
+    foreach r [Rows [Ask temp query bus $TT * * limit 100 where "name ~~ '*$swap*'" select id dump |~|]] { if {[string equal [lindex $r 1] $TN]} { set hit 1 } }
+    expr {$hit ? "a" : "b"}
+}
+
+Test 4 {
+    Need $TP
+    set all [Count $TT * * "attribute\[$TA\] != ''"]
+    set rest [Count $TT * * "attribute\[$TA\] != '' && attribute\[$TA\] != '$TP'"]
+    expr {$all > 0 && $rest < $all ? "a" : $all == 0 ? "b" : "c"}
+}
+
+Test 5 {
+    Need $FN
+    set n [Count * $FN $FV "attribute\[$TA\] != ''"]
+    expr {$n == 0 ? "a" : $n > 0 ? "b" : "?"}
+}
+
+Test 6 {
+    Need $CG $FN
+    set all [Count * $FN $FV "from\[$CG\] == True"]
+    set out [Count * $FN $FV "from\[$CG\] == True && !(type.kindof\[$TT\] == TRUE || type.kindof\[$UP\] == TRUE)"]
+    set other [Count * $FN $FV "from\[$CG\] == True && !(type.kindof\[$TT\] == TRUE)"]
+    expr {$all > 0 && $out == 0 && $other == $all ? "a" : $all == 0 ? "b" : $out == $all ? "c" : "d"}
+}
+
+Test 7 {
+    Need $CG $CT
+    foreach {t n v} [lindex [Rows [Ask print bus $CT select type name revision dump |~|]] 0] {}
+    if {![IsPlain $n]} { Need "" }
+    if {![IsPlain $v]} { set v * }
+    set all [Count * $n $v "to\[$CG\] == True"]
+    set out [Count * $n $v "to\[$CG\] == True && !(type.kindof\[$TY\] == TRUE)"]
+    expr {$all > 0 && $out == 0 ? "a" : $all == 0 ? "b" : "c"}
+}
+
+Test 8 {
+    Need $QA
+    set lines [Lines [Ask query connection type $QR limit 1001 where "attribute\[$QA\] != ''" select id dump]]
+    set odd 0; set hit 0
+    foreach line $lines {
+        if {[regsub -all {[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+} $line "" rest] != 1} { incr odd }
+        if {[string first $QI $line] >= 0} { set hit 1 }
+    }
+    expr {$odd ? "b" : $hit || [llength $lines] == 1001 ? "a" : "c"}
+}
+
+Test 9 {
+    set text [Ask list relationship * select name modified]
+    set names [Values $text name]
+    set dates {}
+    foreach d [Values $text modified] { if {![string equal $d ""]} { lappend dates $d } }
+    expr {![llength $names] ? "c" : [llength $names] == [llength $NAMES] && [llength $dates] == [llength $names] ? "a" : "b"}
+}
+
+Test 10 {
+    if {![array size RELS]} { Need "" }
+    set heads 0; set most 0
+    foreach n [array names RELS] {
+        set r [Relationship $RELS($n)]
+        if {[lindex $r 0] != 2} { incr heads }
+        if {[lindex $r 1] > $most} { set most [lindex $r 1] }
+    }
+    set known 1
+    if {[info exists RELS($CG)]} {
+        set known 0
+        foreach t [lindex [Relationship $RELS($CG)] 2] {
+            if {![string equal [lindex $t 0] from]} { continue }
+            foreach n [split [lindex $t 1] ,] { if {[string equal -nocase [string trim $n] all] || [lsearch -exact $CHAIN [string trim $n]] >= 0} { set known 1 } }
+        }
+    }
+    expr {$heads ? "b" : $most > 1 ? "c" : $most == 1 && $known ? "a" : "d"}
+}
+
+Test 11 {
+    set hit 0
+    foreach n [array names RELS] { if {[Has $RELS($n) {^\s+type\s+[Aa][Ll][Ll]\s*$}]} { set hit 1 } }
+    if {!$hit} {
+        if {![info exists {RELS(Object Route)}]} { Need "" }
+        if {[llength [lindex [Rows [Ask print relationship {Object Route} select fromtype dump |~|]] 0]] < 1000} { Need "" }
+    }
+    expr {$hit ? "a" : "b"}
+}
+
+Test 12 {
+    set seenRels 0; set odd 0
+    foreach n [lsort [array names RELS]] {
+        if {$seenRels >= 5} { break }
+        set found [lindex [Relationship $RELS($n)] 3]
+        set real [Values [Ask print relationship $n select attribute] attribute]
+        if {![llength $real]} { continue }
+        incr seenRels
+        if {![string equal [lsort $found] [lsort $real]]} { incr odd }
+    }
+    if {!$seenRels} { Need "" }
+    expr {$odd ? "b" : "a"}
+}
+
+Test 13 {
+    if {![array size RELS]} { Need "" }
+    set value 0; set plain 0
+    foreach n [array names RELS] {
+        if {[Has $RELS($n) {^\s*(not)?(hidden|preventduplicates)\s+\S}]} { set value 1 }
+        if {[Has $RELS($n) {^\s*notpreventduplicates\s*$}] || [Has $RELS($n) {^\s*preventduplicates\s*$}]} { set plain 1 }
+    }
+    expr {$value ? "b" : $plain ? "a" : "c"}
+}
+
+Test 14 {
+    Need $CF
+    set text [Ask print bus $CF select from.to.type to.from.type]
+    expr {[lsearch -exact [Values $text "from\[$CR\].to.type"] $TY] >= 0 ? "a" : "b"}
+}
+
+Test 15 {
+    Need $CF
+    set rows [Rows [Ask expand bus $CF from relationship $CG select rel id from.id to.id dump |~| limit 2000]]
+    set odd 0; set hit 0
+    foreach r $rows {
+        if {[llength $r] != 9} { incr odd }
+        if {[string equal [lindex $r 7] $CF] && [IsId [lindex $r 6]] && [IsId [lindex $r 8]]} { incr hit }
+    }
+    expr {![llength $rows] ? "d" : $odd ? "b" : $hit == [llength $rows] ? "a" : "c"}
+}
+
+Test 16 {
+    Need $CT
+    set rows [Rows [Ask expand bus $CT to relationship $CG select rel id from.id to.id dump |~| limit 2000]]
+    set odd 0; set hit 0
+    foreach r $rows {
+        if {[llength $r] != 9} { incr odd }
+        if {[string equal [lindex $r 8] $CT] && [IsId [lindex $r 6]] && [IsId [lindex $r 7]]} { incr hit }
+    }
+    expr {![llength $rows] ? "d" : $odd ? "b" : $hit == [llength $rows] ? "a" : "c"}
+}
+
+Test 17 {
+    Need $TI
+    set r [lindex [Rows [Ask print bus $TI select id physicalid type name revision dump |~|]] 0]
+    expr {[llength $r] != 5 || ![string equal [lindex $r 0] $TI] ? "c" : [regexp {^[0-9A-Fa-f]{32}$} [lindex $r 1]] ? "a" : "b"}
+}
+
+Test 18 {
+    Need $CF
+    set rows [Rows [Ask expand bus $CF from relationship $CG select bus type id current where "id==$CT" select rel type id from.id to.id dump |~| limit 101]]
+    set odd 0; set other 0; set turned 0
+    foreach r $rows {
+        if {![string equal [lindex $r 6] [lindex $r 3]]} { incr turned }
+        if {[llength $r] != 13 || ![IsId [lindex $r 7]]} { incr odd }
+        if {![string equal [lindex $r 7] $CT]} { incr other }
+    }
+    expr {![llength $rows] ? "c" : $odd ? "d" : $turned ? "e" : $other ? "b" : "a"}
+}
+
+Test 19 {
+    Need $LI
+    set rows [Rows [Ask print bus $LI select last revisions dump |~|]]
+    set r [lindex $rows 0]
+    set last [lindex $r 0]
+    expr {[llength $rows] != 1 || [string equal $last ""] ? "c" : [lsearch -exact [lrange $r 1 end] $last] >= 0 ? "a" : "b"}
+}
+
+Test 20 {
+    Need $LI
+    set r [lrange [lindex [Rows [Ask print bus $LI select type name revisions.id revisions.revision revisions.current revisions.owner revisions.originated revisions.modified dump |~|]] 0] 2 end]
+    set n [expr {[llength $r] / 6}]
+    set ids 0
+    foreach id [lrange $r 0 [expr {$n - 1}]] { if {[IsId $id]} { incr ids } }
+    expr {$n < 2 || [llength $r] % 6 ? "c" : $ids == $n ? "a" : "b"}
+}
+
+Test 21 {
+    Need $CF
+    set rows [Bom {}]
+    set odd 0
+    foreach r $rows { foreach key {type name id from.id to.id} { if {[string equal [Get $r $key] ""]} { incr odd } } }
+    expr {![llength $rows] ? "c" : $odd ? "b" : "a"}
+}
+
+Test 22 {
+    Need $CF
+    set rows [Bom {}]
+    if {![llength $rows]} { Need "" }
+    set odd 0; set wrong 0
+    catch {unset up}
+    foreach r $rows { set up([Get $r from.id]) 1 }
+    foreach r $rows {
+        set flag [Get $r "from\[$CG\]"]
+        if {![regexp -nocase {^(true|false)$} $flag]} { incr odd }
+        if {[info exists up([Get $r to.id])] && ![regexp -nocase {^true$} $flag]} { incr wrong }
+    }
+    expr {$odd ? "b" : $wrong ? "c" : "a"}
+}
+
+Test 23 {
+    Need $CF
+    set rows [Bom last]
+    if {![llength $rows]} { Need "" }
+    set odd 0
+    foreach r $rows { if {[string equal [Get $r last] ""]} { incr odd } }
+    expr {$odd ? "b" : "a"}
+}
+
+Test 24 {
+    Need $CK
+    set deep 0; set wrong 0
+    catch {unset up}
+    foreach r [Bom {}] {
+        set level [Get $r level]
+        if {$level > 1} {
+            incr deep
+            set above [expr {$level - 1}]
+            if {![info exists up($above)] || ![string equal $up($above) [Get $r from.id]]} { incr wrong }
+        }
+        set up($level) [Get $r to.id]
+    }
+    if {!$deep} { Need "" }
+    expr {$wrong ? "b" : "a"}
+}
+
+Test 25 {
+    Need $CK
+    set deep 0; set flat 0; set wrong 0; set inner 99
+    foreach r [Bom {}] {
+        if {[Get $r level] > 1} {
+            incr deep
+            if {[Get $r indent] == 0} { incr flat }
+            if {[Get $r indent] >= $inner} { incr wrong }
+        }
+        set inner [Get $r inner]
+    }
+    if {!$deep} { Need "" }
+    expr {$flat ? "b" : $wrong ? "c" : "a"}
+}
+
+Test 26 {
+    set flag ""
+    set done {}
+    foreach c $CONNS {
+        foreach {group rel id from to} [lrange $c 0 4] {}
+        if {![string equal $flag ""] || [llength $done] >= 12} { break }
+        if {[lsearch -exact $done $rel] >= 0} { continue }
+        lappend done $rel
+        set parent [string trim [Ask print relationship $rel select derived dump]]
+        if {[string equal $parent ""]} { continue }
+        set direct 0
+        foreach r [Rows [Ask expand bus $to to relationship $parent select rel id from.id to.id dump |~| limit 2000]] { if {[string equal [lindex $r 1] $parent]} { set direct 1 } }
+        if {!$direct} { set flag [string trim [Ask print bus $to select "to\[$parent\]" dump]] }
+    }
+    Need $flag
+    expr {[regexp -nocase {^true} $flag] ? "a" : [regexp -nocase {^false} $flag] ? "b" : "?"}
+}
+
+Test 27 {
+    set lines [Lines [Ask list type $TT where "attribute == '$TA'" select name "immediateattribute\[$TA\]" dump |]]
+    expr {![llength $lines] ? "c" : [string equal -nocase [string trim [lindex $lines 0]] "$TT|TRUE"] ? "a" : "b"}
+}
+
+Test 28 {
+    Need $ST
+    set lines [Lines [Ask list type $ST where "attribute == '$SA'" select name "immediateattribute\[$SA\]" dump |]]
+    expr {![llength $lines] ? "c" : [string equal -nocase [string trim [lindex $lines 0]] "$ST|FALSE"] ? "a" : "b"}
+}
+
+Test 29 {
+    Need $RR
+    set lines [Lines [Ask list relationship $RR where "attribute == '$RA'" select name "immediateattribute\[$RA\]" dump |]]
+    expr {![llength $lines] ? "c" : [regexp -nocase {[|](true|false)\s*$} [lindex $lines 0]] ? "a" : "b"}
+}
+
+Test 30 {
+    Need $IF
+    set lines [Lines [Ask list interface $IF where "attribute == '$IA'" select name "immediateattribute\[$IA\]" dump |]]
+    expr {![llength $lines] ? "c" : [regexp -nocase {[|](true|false)\s*$} [lindex $lines 0]] ? "a" : "b"}
+}
+
+Test 31 {
+    Need $OT
+    set full [Lines [Ask list type $OT where "attribute == '$OF'" select name "immediateattribute\[$OF\]" dump |]]
+    set short [Lines [Ask list type $OT where "attribute == '$OA'" select name "immediateattribute\[$OA\]" dump |]]
+    set flag [regexp -nocase {[|](true|false)\s*$} [lindex $full 0]]
+    expr {[llength $full] && !$flag ? "?" : [llength $full] && [llength $short] ? "c" : [llength $full] ? "a" : [llength $short] ? "b" : "d"}
+}
+
+Test 32 {
+    Need $OF
+    set name [lindex [Values [Ask print attribute $OF select name type default range multiline] name] 0]
+    expr {[string equal $name $OF] ? "a" : [string equal $name $OA] ? "b" : "?"}
+}
+
+Test 33 {
+    set count 0; set odd 0; set wrong 0
+    Ask print type $TT select attribute.name attribute.owner dump |~|
+    foreach type [list $TT $OT $FT $TY Document] {
+        if {[string equal $type ""] || [catch {Values [Ask print type $type select attribute] attribute} plain] || ![llength $plain]} { continue }
+        incr count
+        set row [lindex [Rows [Ask print type $type select attribute.name attribute.owner dump |~|]] 0]
+        if {[llength $row] != 2 * [llength $plain]} { incr odd; continue }
+        foreach a [Owned type $type] b $plain { if {![string equal [lindex $a 0] $b]} { incr wrong; break } }
+    }
+    if {!$count} { Need "" }
+    expr {$odd ? "c" : $wrong ? "b" : "a"}
+}
+
+Test 34 {
+    Need $OT
+    set id [lindex [lindex [Rows [Ask temp query bus $OT * * limit 1 select id dump |~|]] 0] 3]
+    Need $id
+    set text [Ask print bus $id select attribute.value]
+    expr {[string first "attribute\[$OF\].value =" $text] >= 0 ? "a" : [string first "attribute\[$OA\].value =" $text] >= 0 ? "b" : "?"}
+}
+
+Test 35 {
+    set lines {}
+    foreach name {Priority {Route Completion Action} {Access Type}} {
+        if {[catch {Ask print attribute $name select name type default range multiline} text]} { continue }
+        foreach line [Lines $text] { if {[regexp {^\s+range =} $line]} { lappend lines $line } }
+    }
+    if {![llength $lines]} { Need "" }
+    expr {[regexp {^\s+range = = \S} [lindex $lines 0]] ? "a" : [regexp {^\s+range = [^=<>!~ ]} [lindex $lines 0]] ? "b" : "?"}
+}
+
+Test 36 {
+    Need $TI
+    set text [Ask print bus $TI select state.actual]
+    expr {[Has $text {^\s+state\[.+\][.]actual =}] ? "a" : "b"}
+}
+
+Test 37 {
+    set text ""
+    foreach id $IDS { if {[Has $text { =}]} { break }; set text [Ask print bus $id select state.signature.satisfied] }
+    if {![Has $text { =}]} { Need "" }
+    expr {[Has $text {^\s+state\[.+\][.]signature\[.+\][.]satisfied = ([Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])\s*$}] ? "a" : "b"}
+}
+
+Test 38 {
+    Need $TI
+    set list [Values [Ask print bus $TI select current.access] current.access]
+    expr {![llength $list] ? "c" : [llength $list] == 1 && [regexp {^[a-z]+(, *[a-z]+)*$} [lindex $list 0]] ? "a" : "b"}
+}
+
+Test 39 {
+    Need $CI
+    set text [Ask print connection $CI select type from.id from.type from.name from.revision to.id to.type to.name to.revision originated modified attribute attribute.value]
+    set ends [expr {[lsearch -exact [Values $text type] $CR] == 0 && [lsearch -exact [Values $text from.id] $CF] == 0 && [lsearch -exact [Values $text to.id] $CT] == 0}]
+    set named 0
+    foreach line [Lines $text] { if {[regexp {^\s+attribute\[.+\][.]value =} $line]} { incr named } }
+    expr {!$ends ? "b" : $named == [llength [Values $text attribute]] ? "a" : "c"}
+}
+
+Test 40 {
+    Need $CI
+    Ask print connection $CI select fromrel.id torel.id
+    Ask print connection $CI select frommid.id tomid.id
+    set names {}
+    foreach r [array names RELS] {
+        foreach line [Lines $RELS($r)] { if {[regexp {^\s+relationship\s+(\S+)} $line - to] && ![string equal -nocase $to none] && [lsearch -exact $names $r] < 0} { lappend names $r } }
+    }
+    foreach n [lrange [concat $names {{EBOM Substitute} {Effectivity Usage} {Named Effectivity Usage}}] 0 9] {
+        if {![string equal $x ""] || [catch {Ask query connection type $n limit 20 select id fromrel.id torel.id} text]} { continue }
+        foreach line [Lines $text] {
+            if {[regexp {^\s+id = (\S+)} $line - next]} { set id $next }
+            if {[string equal $x ""] && [regexp {^\s+(from|to)rel(\[.*\])?[.]id = ([0-9.]+)\s*$} $line - side - above]} { set x $id; set end $side; set top $above }
+        }
+    }
+    Need $x
+    set named [lsearch -exact [Values [Ask print connection $x select fromrel.id torel.id] ${end}rel.id] $top]
+    expr {$named < 0 ? "b" : [Has [Ask print connection $top select frommid.id tomid.id] "^\\s+${end}mid.*id = $x\$"] ? "a" : "c"}
+}
+
+Test 41 {
+    set used 0; set read 0
+    foreach list {POL TYP} {
+        foreach n [array names $list] {
+            set text [set ${list}($n)]
+            if {[string first emxTriggerManager $text] >= 0} { set used 1 }
+            if {[regexp {[A-Za-z]+:emxTriggerManager\([^)]*\)} $text]} { set read 1 }
+        }
+    }
+    if {!$used} { Need "" }
+    expr {$read ? "a" : "b"}
+}
+
+Test 42 {
+    Need $TN $TM
+    set rows [Rows [Ask temp query bus $TT "$TN,$TM" * select id current {attribute[eService Program Name]} {attribute[eService Method Name]} {attribute[eService Sequence Number]} dump |~|]]
+    set odd 0; set names {}
+    foreach r $rows { if {[llength $r] != 8} { incr odd }; lappend names [lindex $r 1] }
+    expr {$odd ? "c" : [lsearch -exact $names $TN] >= 0 && [lsearch -exact $names $TM] >= 0 ? "a" : "b"}
+}
+
+Test 43 {
+    set words {created modified history inherited description hidden property trigger type default range multiline maxlength dimension resetonclone resetonrevision multivalue rangevalue valuetype}
+    set odd {}; set read 0
+    foreach name [list $TA Priority $QA $OF] {
+        if {[string equal $name ""] || [catch {Ask print attribute $name} text]} { continue }
+        incr read
+        set odd [concat $odd [Strange $text {^attribute\s} $words]]
+    }
+    if {!$read} { Need "" }
+    expr {[lsearch -exact $odd head] >= 0 ? "c" : [llength $odd] ? "b" : "a"}
+}
+
+Test 44 {
+    set words {created modified history inherited description hidden property trigger derived abstract attribute method policy sparse lowobjectcount composed objecthistory derivative}
+    set odd {}
+    foreach name [list $TT $FT $OT $ST] { if {![string equal $name ""]} { set odd [concat $odd [Strange [Ask print type $name] {^(business\s+)?type\s} $words]] } }
+    expr {[lsearch -exact $odd head] >= 0 ? "c" : [llength $odd] ? "b" : "a"}
+}
+
+Test 45 {
+    if {![array size RELS]} { Need "" }
+    set words {created modified history inherited description hidden property trigger derived abstract attribute preventduplicates derivative sparse from to type relationship meaning cardinality revision clone propagate propagatemodify propagateconnection}
+    set odd {}
+    foreach n [array names RELS] { set odd [concat $odd [Strange $RELS($n) {^relationship\s} $words]] }
+    expr {[lsearch -exact $odd head] >= 0 ? "c" : [llength $odd] ? "b" : "a"}
+}
+
+Test 46 {
+    if {![array size POL]} { Need "" }
+    set words {created modified history inherited description hidden property type format defaultformat sequence minorsequence minor majorsequence major delimiter store enforce locking state revision revisionable minorrevision minorrevisionable majorrevision majorrevisionable version versionable promote autopromote checkouthistory checkout published login revoke public owner user trigger action check notify route signature stateproperty approve reject ignore branch filter}
+    set odd {}
+    foreach n [array names POL] { set odd [concat $odd [Strange $POL($n) {^policy\s} $words]] }
+    expr {[lsearch -exact $odd head] >= 0 ? "c" : [llength $odd] ? "b" : "a"}
+}
+
+Test 47 {
+    set text [Ask print type $TT select immediateattribute attribute]
+    expr {[lsearch -exact [Values $text immediateattribute] $TA] >= 0 && [lsearch -exact [Values $text attribute] $TA] >= 0 ? "a" : "b"}
+}
+
+Test 48 {
+    set text [Ask list property to type $TT]
+    expr {[Has $text {^\s*\S+\s+on\s+program\s+eServiceSchemaVariableMapping[.]tcl\s+to\s+type\s+\S}] ? "a" : [string equal [string trim $text] ""] ? "c" : "b"}
+}
+
+Test 49 {
+    set text [Ask print type $TT select {property[application].value} {property[version].value} {property[installer].value} {property[original name].value} {property[installed date].value}]
+    set hit 0
+    foreach key {application version installer {original name} {installed date}} { if {[string first "property\[$key\].value =" $text] >= 0} { incr hit } }
+    expr {$hit == 5 ? "a" : $hit ? "b" : "c"}
+}
+
+Test 50 {
+    set text [Ask list store select fcsurl]
+    expr {[Has $text {^store\s+\S}] && [Has $text {^\s+fcsurl\s*=\s*\S}] ? "a" : "b"}
+}
+
+Test 51 {
+    set n [llength [Lines [Ask list table]]]
+    set own 0
+    if {!$n} { set own [llength [Lines [Ask list table system]]] }
+    expr {$n ? "a" : $own ? "b" : "c"}
+}
+
+Test 52 {
+    set text [Ask help all]
+    set names 0; set open 0
+    foreach line [split $text "\n"] {
+        if {!$open && [regexp -nocase {help\s*\[\s*[|](.*)$} $line - rest]} { set open 1; set line "|$rest" }
+        if {!$open} { continue }
+        if {[string first | [string trim $line]] != 0} { break }
+        foreach cell [split $line |] { if {[regexp {^[a-z]+$} [string tolower [string trim $cell]]]} { incr names } }
+    }
+    expr {$names > 1 ? "a" : [string equal [string trim $text] ""] ? "c" : "b"}
+}
+
+Test 53 {
+    Need $FB
+    set mine [string trim [Ask print context select vault dump]]
+    Need $mine
+    if {[string equal $mine $FB]} { Need "" }
+    expr {"a"}
+}
+
+Test 54 {
+    Need $TP
+    set rows [Lines [Ask temp query bus $TT * * where "attribute\[$TA\] == '$TP'" limit 300 select current {attribute[eService Method Name]} {attribute[eService Sequence Number]} dump |]]
+    set odd 0
+    foreach r $rows { if {[llength [split $r |]] != 6} { incr odd } }
+    expr {![llength $rows] ? "c" : $odd ? "b" : "a"}
+}
+
+Test 55 {
+    foreach {n x} [Pick {list command} href { = .*=([A-Za-z][A-Za-z0-9_]{3,}):[A-Za-z]}] {}
+    Need $n
+    Usage [list list command $n] $CELLS(command) $x $BUTTONS
+}
+
+Test 56 {
+    foreach {n x} [Pick {list command} setting.value $WORD] {}
+    Need $n
+    Usage [list list command $n] $CELLS(command) $x $BUTTONS
+}
+
+Test 57 {
+    foreach {n x} [Pick {list menu} setting.value $WORD] {}
+    Need $n
+    Usage [list list menu $n] $CELLS(menu) $x $BUTTONS
+}
+
+Test 58 {
+    foreach {n x} [Pick {list table system} column.setting.value $WORD] {}
+    Need $n
+    Usage [list list table system $n] $CELLS(table) $x $NAME
+}
+
+Test 59 {
+    set r [Readable {list table system} {column.href column.range}]
+    if {[string equal $r --]} { Need "" }
+    expr {[string first n $r] < 0 ? "a" : [string equal $r nn] ? "d" : [string index $r 0] == "n" ? "b" : "c"}
+}
+
+Test 60 {
+    foreach {n x} [Pick {list form} field.setting.value $WORD] {}
+    Need $n
+    Usage [list list form $n] $CELLS(form) $x $NAME
+}
+
+Test 61 {
+    set r [Readable {list form} {field.href field.range}]
+    if {[string equal $r --]} { Need "" }
+    expr {[string first n $r] < 0 ? "a" : [string equal $r nn] ? "d" : [string index $r 0] == "n" ? "b" : "c"}
+}
+
+Test 62 {
+    foreach q [lrange [Lines [Ask list inquiry]] 0 19] {
+        set q [string trim $q]
+        if {[IsPlain $q] && [regexp { = .* ([A-Za-z][A-Za-z0-9_]{3,}) } [Ask print inquiry $q select code] - x]} { set n $q; break }
+    }
+    Need $n
+    Usage [list list inquiry $n] {code matchlist '* @ *|* @|* @;*' '|'} $x $NAME
+}
+
+Test 63 {
+    Fire {list policy} POLS state.trigger {state\[.+\][.]trigger}
+}
+
+Test 64 {
+    Filter {list policy} POLS 0 {(state.user.filter ~= '*program?@ *') || (state.owner.filter ~= '*program?@ *') || (state.public.filter ~= '*program?@ *') || (allstate.user.filter ~= '*program?@ *') || (allstate.owner.filter ~= '*program?@ *') || (allstate.public.filter ~= '*program?@ *')}
+}
+
+Test 65 {
+    Fire {list type} TYPS immediatetrigger immediatetrigger
+}
+
+Test 66 {
+    set texts {}
+    foreach r [array names RELS] { lappend texts $r $RELS($r) }
+    Fire {list relationship} texts immediatetrigger immediatetrigger
+}
+
+Test 68 {
+    Need $CK
+    set cmd [list Ask expand bus $CF from relationship $CG recurse to all select bus type id current]
+    set tail {select rel type id from.id to.id dump |~| limit 201}
+    set beside {}
+    foreach r [Rows [eval [concat $cmd $tail]]] { if {[string equal [lindex $r 11] $CF] && ![string equal [lindex $r 7] $CT]} { lappend beside [lindex $r 7] } }
+    if {![llength $beside]} { Need "" }
+    set under 0; set self 0; set kept 0
+    foreach r [Rows [eval [concat $cmd [list where "id!=$CT"] $tail]]] {
+        if {[string equal [lindex $r 11] $CT]} { incr under }
+        if {[string equal [lindex $r 7] $CT]} { incr self }
+        if {[lsearch -exact $beside [lindex $r 7]] >= 0} { incr kept }
+    }
+    expr {$self || !$kept ? "c" : $under ? "b" : "a"}
+}
+
+Test 69 {
+    Need $CF
+    set rows [Rows [Ask expand bus $CF from relationship $CG recurse to end select bus type id current select rel type id dump |~| limit 201]]
+    set odd 0
+    foreach r $rows { if {[llength $r] != 11 || ![IsId [lindex $r 7]] || ![IsId [lindex $r 10]]} { incr odd } }
+    expr {![llength $rows] ? "c" : $odd ? "b" : "a"}
+}
+
+Test 70 {
+    set where "(attribute\[Preprocess JPO\] ~= '@:*')"
+    set wanted [list {attribute[Preprocess JPO]}]
+    foreach a $NOTES { append where " || (attribute\[$a\] ~= 'JPO @:*')"; lappend wanted "attribute\[$a\]" }
+    set plain {}; set early {}
+    foreach line [Lines [eval [concat {Ask temp query bus Notification * * limit 200 select name} $wanted]]] {
+        if {[regexp {^\s+name = (.*\S)} $line - next]} { set n $next; continue }
+        if {![IsPlain $n]} { continue }
+        if {![llength $early] && [regexp {^\s+attribute\[Preprocess JPO\] = ([A-Za-z0-9_]+):[A-Za-z]} $line - x]} { set early [list $n $x] }
+        if {![llength $plain] && [regexp {^\s+attribute\[.+\] = JPO ([A-Za-z0-9_]+):[A-Za-z]} $line - x]} { set plain [list $n $x] }
+    }
+    if {![llength $plain] && ![llength $early]} { Need "" }
+    set out ""
+    foreach s [list $plain $early] { append out [expr {[llength $s] ? [Usage [list temp query bus Notification [lindex $s 0] *] $where [lindex $s 1] {select current dump |}] : "-"}] }
+    expr {[string first c $out] >= 0 ? "c" : [string equal [string index $out 0] b] ? "b" : [string equal [string index $out 1] b] ? "d" : "a"}
+}
+
+Test 71 {
+    Filter {list policy} POLS 1 {state.signature.filter ~= '*program?@ *'}
+}
+
+Test 72 {
+    foreach r [lrange [Lines [Ask list rule]] 0 39] { set r [string trim $r]; if {![catch {Ask print rule $r} text]} { lappend RULES $r $text } }
+    Filter {list rule} RULES 0 {(user.filter ~= '*program?@ *') || (owner.filter ~= '*program?@ *') || (public.filter ~= '*program?@ *')}
+}
+
+Test 73 {
+    foreach {kind words cell tail} [list table {list table system} column.setting.value $NAME command {list command} setting.value $BUTTONS form {list form} field.setting.value $NAME menu {list menu} setting.value $BUTTONS] {
+        foreach {n x} [Pick $words $cell { = ([A-Za-z][A-Za-z0-9_]*):[A-Za-z][A-Za-z0-9_]*$}] {}
+        if {![string equal $n ""]} { break }
+    }
+    Need $n
+    Usage [concat $words [list $n]] $CELLS($kind) $x $tail
+}
+
+Test 74 {
+    set list {}
+    foreach t $CHAIN { lappend list type $t }
+    foreach t [lrange [Lines [Ask list interface]] 0 14] { lappend list interface [string trim $t] }
+    foreach t [lrange [array names RELS] 0 24] { lappend list relationship $t }
+    set letter ""
+    foreach {kind t} $list {
+        if {[catch {Ask list property to $kind $t} text]} { set letter b; regexp {#([0-9]+)} $text - code; break }
+        if {[string equal [string trim $text] ""]} { set letter a; break }
+        if {[string first "on program eServiceSchemaVariableMapping.tcl" $text] < 0} { set letter c }
+    }
+    Need $letter
+    set letter
+}
+
+Test 67 {
+    set hints {}
+    foreach r [Rows [Ask temp query bus $TT Attribute* * limit 200 select id dump |~|]] { lappend hints [lindex $r 1] }
+    set names {}
+    foreach t [list Route {Inbox Task} Task {Project Space} Document Part Issue $FT $TY] {
+        if {[string equal $t ""] || [catch {Values [Ask print type $t select attribute] attribute} list]} { continue }
+        foreach a $list {
+            regsub -all {[^A-Za-z0-9]} $a "" bare
+            foreach h $hints { if {[string first "Attribute$bare" $h] == 0 && [lsearch -exact $names $a] < 0} { lappend names $a } }
+        }
+    }
+    foreach a [lrange [concat $names {{Percent Complete} {Task Estimated Finish Date} {Task Actual Finish Date} {Route Status} Title}] 0 29] {
+        if {![catch {Ask print attribute $a} text] && [llength [Fires $text]]} { lappend ATTRS $a $text; break }
+    }
+    Fire {list attribute} ATTRS trigger trigger
+}
+
+set took [expr {[clock seconds] - $START}]
+set line "TOOLS $total  "
+if {$same == $total} { append line "ALL SAME" } else { append line "same $same" }
+if {![string equal $diff ""]} { append line "  diff [lsort -dictionary $diff]" }
+if {![string equal $none ""]} { append line "  none[Short $none]" }
+if {![string equal $late ""]} { append line "  late[Short $late]" }
+if {![string equal $code ""]} { append line "  code $code" }
+if {![string equal $setup ""]} { append line "  setup$setup" }
+puts "$line  ${took}s"
+}
+}
+exit
